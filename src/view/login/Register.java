@@ -15,7 +15,7 @@ public class Register extends JFrame {
     private final JPasswordField confirm = new JPasswordField();
 
     public Register(LoginForm login) {
-        super("VelocityPOS - Create account"); this.login = login;
+        super("Velocity - Create account"); this.login = login;
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         setSize(960, 700); setMinimumSize(new Dimension(780, 600)); setLocationRelativeTo(null); setContentPane(content());
         addWindowListener(new java.awt.event.WindowAdapter() { @Override public void windowClosing(java.awt.event.WindowEvent e) { goToLogin(); } });

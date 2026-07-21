@@ -72,6 +72,22 @@ CREATE TABLE IF NOT EXISTS menu_items (
         ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS inventory_items (
+    inventory_item_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    item_name VARCHAR(150) NOT NULL,
+    category VARCHAR(100) NOT NULL,
+    quantity DECIMAL(10,2) NOT NULL DEFAULT 0,
+    unit VARCHAR(30) NOT NULL,
+    unit_cost DECIMAL(10,2) NOT NULL DEFAULT 0,
+    status ENUM('IN STOCK', 'LOW STOCK', 'OUT OF STOCK') NOT NULL DEFAULT 'IN STOCK',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (inventory_item_id),
+    KEY idx_inventory_category (category),
+    CONSTRAINT chk_inventory_quantity CHECK (quantity >= 0),
+    CONSTRAINT chk_inventory_unit_cost CHECK (unit_cost >= 0)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS restaurant_tables (
     table_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     table_number VARCHAR(20) NOT NULL,
@@ -88,9 +104,7 @@ CREATE TABLE IF NOT EXISTS orders (
     customer_id BIGINT UNSIGNED NULL,
     table_id BIGINT UNSIGNED NULL,
     seller_id BIGINT UNSIGNED NULL,
-    status ENUM('Pending', 'Kitchen', 'Ready', 'Served', 'Completed', 'Cancelled') NOT NULL DEFAULT 'Pending',
-    subtotal DECIMAL(10,2) NOT NULL DEFAULT 0.00,
-    tax_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    status ENUM('Pending', 'Completed') NOT NULL DEFAULT 'Pending',
     total_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     notes VARCHAR(500) NULL,
     ordered_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -101,7 +115,7 @@ CREATE TABLE IF NOT EXISTS orders (
     KEY idx_orders_table (table_id),
     KEY idx_orders_seller (seller_id),
     KEY idx_orders_status_date (status, ordered_at),
-    CONSTRAINT chk_orders_amounts CHECK (subtotal >= 0 AND tax_amount >= 0 AND total_amount >= 0),
+    CONSTRAINT chk_orders_amounts CHECK (total_amount >= 0),
     CONSTRAINT fk_orders_customer
         FOREIGN KEY (customer_id) REFERENCES customers(customer_id)
         ON UPDATE CASCADE ON DELETE SET NULL,

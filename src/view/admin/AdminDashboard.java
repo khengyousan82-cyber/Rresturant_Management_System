@@ -1,5 +1,6 @@
 package view.admin;
 
+import dao.ReportDAO;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
@@ -11,7 +12,6 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.awt.GridLayout;
 import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
@@ -33,6 +33,7 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
+import model.OrderReportRow;
 import utils.Session;
 import view.login.LoginForm;
 import view.seller.ProductForm;
@@ -51,7 +52,7 @@ public class AdminDashboard extends JFrame {
     private final Map<String, JButton> navButtons = new LinkedHashMap<>();
 
     public AdminDashboard() {
-        super("mPOS Restaurant Management");
+        super("Velocity-Admin Dashboard");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1260, 780);
         setMinimumSize(new Dimension(1050, 680));
@@ -60,9 +61,9 @@ public class AdminDashboard extends JFrame {
         add(sidebar(), BorderLayout.WEST);
         content.setBackground(CANVAS);
         content.add(reportsPage(), "Reports");
-        content.add(inventoryPage(), "Inventory");
+        content.add(new InventoryForm(), "Inventory");
         content.add(new ProductForm(), "Products");
-        content.add(staffPage(), "Staff");
+        content.add(new StaffForm(), "Staff");
         add(content, BorderLayout.CENTER);
         selectPage("Reports");
     }
@@ -76,9 +77,9 @@ public class AdminDashboard extends JFrame {
         top.setOpaque(false);
         top.setLayout(new javax.swing.BoxLayout(top, javax.swing.BoxLayout.Y_AXIS));
         top.setBorder(new EmptyBorder(26, 18, 12, 18));
-        JLabel logo = label("mPOS", 23, Font.BOLD, ORANGE);
+        JLabel logo = label("Velocity", 23, Font.BOLD, ORANGE);
         JLabel restaurant = label("Restaurant", 17, Font.BOLD, Color.WHITE);
-        JLabel branch = label("Kitchen HQ", 11, Font.PLAIN, new Color(205, 214, 223));
+        JLabel branch = label(" HQ", 11, Font.PLAIN, new Color(205, 214, 223));
         top.add(logo); top.add(restaurant); top.add(branch);
         top.add(javax.swing.Box.createVerticalStrut(52));
         addNav(top, "▥   Reports");
@@ -147,16 +148,10 @@ public class AdminDashboard extends JFrame {
     }
 
     private JPanel reportsPage() {
-        JPanel page = pagePanel("Reports", "A live view of your restaurant's performance.");
-        JPanel stats = new JPanel(new GridLayout(1, 3, 16, 0)); stats.setOpaque(false);
-        stats.add(statCard("Today's Sales", "$12,482.50", "+12.5%", new Color(223, 247, 241)));
-        stats.add(statCard("Avg. Order Value", "$48.20", "+3.2%", new Color(232, 244, 255)));
-        stats.add(statCard("Total Orders", "259", "8 active tables", new Color(255, 242, 235)));
-        page.add(stats, gbc(0, 1, 2, 1, 1, 0, new Insets(4, 0, 16, 0)));
-        JPanel body = new JPanel(new GridLayout(1, 2, 16, 0)); body.setOpaque(false);
-        body.add(salesChart()); body.add(topSelling());
-        page.add(body, gbc(0, 2, 2, 1, 1, 0.52, new Insets(0, 0, 16, 0)));
-        page.add(recentOrders(), gbc(0, 3, 2, 1, 1, 0.48, new Insets(0, 0, 0, 0)));
+        JPanel page = new JPanel(new BorderLayout());
+        page.setBackground(CANVAS);
+        page.setBorder(new EmptyBorder(24, 28, 26, 28));
+        page.add(recentOrders(), BorderLayout.CENTER);
         return page;
     }
 
@@ -216,7 +211,25 @@ public class AdminDashboard extends JFrame {
     private JPanel topSelling() { return infoCard("Top Selling", new String[]{"1. Signature Wagyu Burger       $3,124", "2. Truffle Kale Salad              $1,764", "3. Artisan Margherita              $1,290", "4. Aged Old Fashioned           $1,110"}); }
 
     private JPanel recentOrders() {
+        return recentOrdersFromDatabase();
+        /*
         String[] cols = {"Order ID", "Customer / Table", "Items", "Time", "Total", "Status"}; Object[][] rows = {{"#V-9021", "Table 12 • Sarah M.", "Wagyu Burger (x2), Iced Tea", "14:24:05", "$76.50", "PAID"}, {"#V-9020", "Table 04 • James L.", "Truffle Pizza, Pinot Noir", "14:15:32", "$112.00", "PAID"}, {"#V-9019", "Table 07 • Elena R.", "Caesar Salad, Ginger Ale", "14:02:11", "$34.25", "PAID"}}; return tableCard("Recent Completed Orders", cols, rows);
+        */
+    }
+
+    private JPanel recentOrdersFromDatabase() {
+        String[] cols = {"Customer / Table", "Items", "Time", "Total", "Status"};
+        try {
+            java.util.List<OrderReportRow> orders = ReportDAO.recentOrders();
+            Object[][] rows = new Object[orders.size()][cols.length];
+            for (int i = 0; i < orders.size(); i++) {
+                OrderReportRow order = orders.get(i);
+                rows[i] = new Object[] {order.getCustomerOrTable(), order.getItems(), order.getTime(), "$" + order.getTotal().setScale(2, java.math.RoundingMode.HALF_UP).toPlainString(), order.getStatus()};
+            }
+            return tableCard("Recent Orders", cols, rows);
+        } catch (IllegalStateException exception) {
+            return tableCard("Recent Orders", cols, new Object[][] {{"Could not load orders", "", "", "", ""}});
+        }
     }
 
     private JPanel tableCard(String title, String[] cols, Object[][] rows) {

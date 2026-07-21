@@ -22,7 +22,7 @@ public class LoginForm extends JFrame {
     private final char passwordEcho = password.getEchoChar();
 
     public LoginForm() {
-        super("VelocityPOS - Sign in");
+        super("Velocity - Sign in");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(960, 620); setMinimumSize(new Dimension(780, 540)); setLocationRelativeTo(null);
         setContentPane(content());
